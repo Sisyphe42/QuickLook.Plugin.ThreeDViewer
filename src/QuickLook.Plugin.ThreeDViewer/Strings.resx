@@ -7,7 +7,7 @@
   <data name="Loading" xml:space="preserve"><value>Building preview…</value></data>
   <data name="PreviewFailed" xml:space="preserve"><value>Preview failed: {0}</value></data>
   <data name="UnknownError" xml:space="preserve"><value>Unknown error</value></data>
-  <data name="PreviewStatus" xml:space="preserve"><value>{0:N0} faces · {1} · Left-drag to rotate / right-drag to pan / scroll to zoom</value></data>
+  <data name="PreviewStatus" xml:space="preserve"><value>{0:N0} faces · {1} · Left-drag to rotate / right-drag to pan / scroll to zoom / ↑↓ FOV</value></data>
   <data name="Textured" xml:space="preserve"><value> · Textured</value></data>
   <data name="CannotPreview" xml:space="preserve"><value>Could not preview this 3D model.</value></data>
   <data name="AnimationOne" xml:space="preserve"><value>1 animation · Autoplay</value></data>

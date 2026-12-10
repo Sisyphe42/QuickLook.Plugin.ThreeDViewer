@@ -7,7 +7,7 @@
   <data name="Loading" xml:space="preserve"><value>正在构建预览…</value></data>
   <data name="PreviewFailed" xml:space="preserve"><value>预览失败：{0}</value></data>
   <data name="UnknownError" xml:space="preserve"><value>未知错误</value></data>
-  <data name="PreviewStatus" xml:space="preserve"><value>{0:N0} 面 · {1} · 左键旋转 / 右键平移 / 滚轮缩放</value></data>
+  <data name="PreviewStatus" xml:space="preserve"><value>{0:N0} 面 · {1} · 左键旋转 / 右键平移 / 滚轮缩放 / ↑↓ 视角</value></data>
   <data name="Textured" xml:space="preserve"><value> · 贴图</value></data>
   <data name="CannotPreview" xml:space="preserve"><value>无法预览此 3D 模型。</value></data>
   <data name="AnimationOne" xml:space="preserve"><value>1 个动画 · 自动播放</value></data>

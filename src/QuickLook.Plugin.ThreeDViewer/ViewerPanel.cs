@@ -21,6 +21,10 @@ namespace QuickLook.Plugin.ThreeDViewer
     /// </summary>
     internal sealed class ViewerPanel : UserControl, IDisposable
     {
+        private const double MinimumFieldOfView = 15;
+        private const double MaximumFieldOfView = 75;
+        private const double FieldOfViewStep = 5;
+
         private readonly Themes _theme;
         private readonly Grid _root;
         private readonly HelixViewport3D _viewport;
@@ -28,6 +32,7 @@ namespace QuickLook.Plugin.ThreeDViewer
         private readonly Border _notice;
         private readonly TextBlock _noticeText;
         private AnimationPlayer _animator;
+        private double _framingRadius;
         private bool _disposed;
 
         /// <summary>
@@ -143,6 +148,7 @@ namespace QuickLook.Plugin.ThreeDViewer
                 IsRotationEnabled = true,
                 IsPanEnabled = true,
                 IsZoomEnabled = true,
+                Orthographic = true,
                 ZoomExtentsWhenLoaded = false,
                 IsInertiaEnabled = true,
                 RotationSensitivity = 0.9,
@@ -163,17 +169,55 @@ namespace QuickLook.Plugin.ThreeDViewer
                 InfoForeground = foreground,
                 CoordinateSystemLabelForeground = foreground,
             };
-            var perspective = new PerspectiveCamera
-            {
-                Position = new Point3D(4, 3, 5),
-                LookDirection = new Vector3D(-4, -3, -5),
-                UpDirection = new Vector3D(0, 1, 0),
-                FieldOfView = 45,
-                NearPlaneDistance = 0.01,
-                FarPlaneDistance = 10000,
-            };
-            vp.Camera = perspective;
+            vp.PreviewKeyDown += OnViewportKeyDown;
             return vp;
+        }
+
+        private void OnViewportKeyDown(object sender, KeyEventArgs e)
+        {
+            if (_animator == null || Keyboard.Modifiers != ModifierKeys.None ||
+                (e.Key != Key.Up && e.Key != Key.Down)) return;
+
+            e.Handled = true;
+            var camera = _viewport.Camera;
+            var perspective = camera as PerspectiveCamera;
+            double currentDistance = camera.LookDirection.Length;
+            // Preserve the projected size of the model's bounding sphere. A
+            // target-plane calculation alone can crop near corners at wide FOVs.
+            double sphereDistance = perspective == null ? 0 : Math.Min(_framingRadius, currentDistance * 0.95);
+            double width = perspective == null
+                ? ((OrthographicCamera)camera).Width
+                : 2 * Math.Sqrt(currentDistance * currentDistance - sphereDistance * sphereDistance) *
+                    Math.Tan(perspective.FieldOfView * Math.PI / 360);
+            if (e.Key == Key.Down && (perspective == null || perspective.FieldOfView <= MinimumFieldOfView))
+            {
+                if (perspective == null) return;
+                _viewport.Orthographic = true;
+                var orthographic = (OrthographicCamera)_viewport.Camera;
+                orthographic.Width = width;
+                orthographic.NearPlaneDistance = camera.NearPlaneDistance;
+                orthographic.FarPlaneDistance = camera.FarPlaneDistance;
+                return;
+            }
+
+            double fieldOfView = perspective == null
+                ? MinimumFieldOfView
+                : Math.Max(MinimumFieldOfView, Math.Min(MaximumFieldOfView,
+                    perspective.FieldOfView + (e.Key == Key.Up ? FieldOfViewStep : -FieldOfViewStep)));
+            Point3D target = camera.Position + camera.LookDirection;
+            Vector3D direction = camera.LookDirection;
+            direction.Normalize();
+            double planeDistance = width / (2 * Math.Tan(fieldOfView * Math.PI / 360));
+            double radius = perspective == null ? _framingRadius : sphereDistance;
+            double distance = Math.Sqrt(planeDistance * planeDistance + radius * radius);
+
+            _viewport.Orthographic = false;
+            perspective = (PerspectiveCamera)_viewport.Camera;
+            perspective.FieldOfView = fieldOfView;
+            perspective.LookDirection = direction * distance;
+            perspective.Position = target - perspective.LookDirection;
+            perspective.NearPlaneDistance = camera.NearPlaneDistance;
+            perspective.FarPlaneDistance = Math.Max(camera.FarPlaneDistance, distance * 2);
         }
 
         private void Apply(BuiltScene built, Exception error, LoadedModel model, long buildMs)
@@ -213,26 +257,32 @@ namespace QuickLook.Plugin.ThreeDViewer
 
         private void FitCamera(Rect3D bounds)
         {
-            if (bounds.IsEmpty) { _viewport.ZoomExtents(); return; }
             Point3D center = new Point3D(
                 bounds.X + bounds.SizeX / 2,
                 bounds.Y + bounds.SizeY / 2,
                 bounds.Z + bounds.SizeZ / 2);
-            double radius = Math.Max(Math.Max(bounds.SizeX, bounds.SizeY), bounds.SizeZ) / 2.0;
-            if (radius < 1e-6) radius = 1.0;
-            double distance = radius / Math.Tan(45.0 * Math.PI / 360.0) * 1.7;
+            var size = new Vector3D(bounds.SizeX, bounds.SizeY, bounds.SizeZ);
+            double radius = Math.Max(size.Length / 2, 1e-6);
+            _framingRadius = radius;
+            double aspect = _viewport.ActualHeight > 0
+                ? Math.Max(1, _viewport.ActualWidth / _viewport.ActualHeight)
+                : 1;
+            double width = radius * 2.3 * aspect;
+            double distance = radius * 3;
 
-            var cam = _viewport.Camera as PerspectiveCamera;
-            if (cam == null) { _viewport.ZoomExtents(); return; }
-            var dir = new Vector3D(-0.6, -0.45, -0.75);
-            dir.Normalize();
-            cam.Position = center - dir * distance;
-            cam.LookDirection = dir;
-            cam.UpDirection = new Vector3D(0, 1, 0);
-            cam.NearPlaneDistance = Math.Max(distance / 1000.0, 0.001);
-            cam.FarPlaneDistance = distance * 100.0;
-            _viewport.Camera = cam;
-            _viewport.ZoomExtents(0.9);
+            var camera = _viewport.Camera;
+            if (camera is OrthographicCamera orthographic)
+                orthographic.Width = width;
+            else if (camera is PerspectiveCamera perspective)
+                distance += width / (2 * Math.Tan(perspective.FieldOfView * Math.PI / 360));
+
+            var direction = new Vector3D(-0.6, -0.45, -0.75);
+            direction.Normalize();
+            camera.LookDirection = direction * distance;
+            camera.Position = center - camera.LookDirection;
+            camera.UpDirection = new Vector3D(0, 1, 0);
+            camera.NearPlaneDistance = radius / 1000;
+            camera.FarPlaneDistance = distance + radius * 100;
         }
 
         private static void DisposeBuilt(BuiltScene built)
