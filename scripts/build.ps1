@@ -19,7 +19,9 @@ param(
     [switch]$DisableHelixViewer,
     [switch]$RollbackHelixViewer,
     [switch]$SkipBuild,
-    [switch]$VerifyOnly
+    [switch]$VerifyOnly,
+    [ValidatePattern('^v\d+\.\d+\.\d+$|^$')]
+    [string]$ReleaseTag
 )
 
 $ErrorActionPreference = 'Stop'
@@ -65,6 +67,18 @@ function Assert-Package {
     $ns = $meta.Metadata.Namespace
     if ($ns -ne 'QuickLook.Plugin.ThreeDViewer') { throw "Unexpected Metadata Namespace: $ns" }
     Write-Host "  OK  Namespace = $ns"
+
+    if ($ReleaseTag) {
+        $expected = $ReleaseTag.Substring(1)
+        $dll = Join-Path $Stage 'QuickLook.Plugin.ThreeDViewer.dll'
+        $assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString(3)
+        $fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll)
+        $fileVersionPrefix = "$($fileVersion.FileMajorPart).$($fileVersion.FileMinorPart).$($fileVersion.FileBuildPart)"
+        if ($meta.Metadata.Version -ne $expected -or $assemblyVersion -ne $expected -or $fileVersionPrefix -ne $expected) {
+            throw "Release tag $ReleaseTag must match the metadata version ($($meta.Metadata.Version)), assembly version ($assemblyVersion), and file version ($fileVersionPrefix)."
+        }
+        Write-Host "  OK  Release version = $expected"
+    }
 }
 
 function New-QlPlugin {

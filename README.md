@@ -23,10 +23,41 @@ background that follows your dark/light theme.
 > don't open here, move that plugin's folder out of
 > `UserData\QuickLook.Plugin\`.
 
+Bambu Studio projects are supported when the 3MF build references mesh parts
+inside the archive. The preview shows the assembled geometry. Bambu filament
+assignments and painted regions are outside the geometry preview.
+
+## Format settings
+
+QuickLook reads `QuickLook.Plugin.ThreeDViewer.config` from its user data folder
+(`UserData` beside the executable for a portable installation). Create or edit
+the file as shown below. Set a format to `false` and restart QuickLook to let
+another eligible plugin handle that format. Missing or invalid values default
+to `true`.
+
+```xml
+<Settings>
+  <EnableGlb>true</EnableGlb>
+  <EnableGltf>true</EnableGltf>
+  <EnableFbx>true</EnableFbx>
+  <EnableObj>true</EnableObj>
+  <EnableStl>true</EnableStl>
+  <EnablePly>true</EnablePly>
+  <Enable3ds>true</Enable3ds>
+  <EnableDae>true</EnableDae>
+  <EnableOff>true</EnableOff>
+  <EnableX3d>true</EnableX3d>
+  <Enable3mf>true</Enable3mf>
+</Settings>
+```
+
 ## Features
 
 - **Mouse control** — left-drag rotate, right-drag pan, middle-drag pan, wheel
   zoom, with inertia.
+- **Projection** — previews start in orthographic mode. Click the viewport
+  and press <kbd>↑</kbd> to enter perspective and widen the field of view,
+  or <kbd>↓</kbd> to narrow it and return to orthographic mode.
 - **glTF PBR** — base color / metallic / roughness / emissive factors and
   embedded or external textures are read from the file and mapped onto WPF's
   material pipeline.
@@ -39,6 +70,9 @@ background that follows your dark/light theme.
 - **Fast first frame** — one-time warmup at QuickLook startup moves all JIT /
   template initialization off the preview path; `View()` returns in ~1 ms and
   the model streams in on a background thread.
+
+The preview follows the Windows UI language. Simplified Chinese and English
+are available, with English as the fallback.
 
 ## Preview quality note
 
@@ -61,12 +95,46 @@ powershell -File scripts\build.ps1            # build + create .qlplugin
 `-DisableHelixViewer` / `-RollbackHelixViewer` (take over the legacy plugin's
 extensions). Nothing is applied without those flags.
 
+For a fresh Windows checkout, run `pwsh -File scripts/restore-build-deps.ps1`
+first. It downloads and verifies the pinned QuickLook host contract and
+third-party DLLs into `artefacts/deps`.
+
+## Release
+
+Update `QuickLook.Plugin.Metadata.config` and the assembly/file versions in
+`AssemblyInfo.cs`, then push the release commit and workflow to `main`.
+Push the matching `vX.Y.Z` tag separately. GitHub Actions checks the versions,
+builds the tagged checkout, runs the WPF regression suite, and attaches the
+`.qlplugin` package to a GitHub Release draft. Publish the draft after manual
+verification.
+
+For a build without a release, run **Build plugin and draft release** manually.
+The default manual run builds and tests the selected ref and provides a
+downloadable artifact. Select **Create a GitHub draft release after
+validation** and supply an existing tag to retry creating a draft manually.
+
 ## Test
 
-`test\models\` ships 23 samples covering every format, PBR factors, bone
-skinning, transparency, multi-level node transforms and multi-material meshes.
-Three >500k-face samples for degradation testing are regenerable — see
-`test\models\README.md`.
+`test\models\` includes every supported format, a multi-part 3MF assembly,
+a Unicode FBX path, PBR factors, bone skinning, transparency, multi-level node
+transforms and multi-material meshes.
+See the [test model guide](test/models/README.md) for expected results and
+instructions for generating the large performance fixtures.
+
+Build the plugin before running the Windows WPF regression suite:
+
+```powershell
+dotnet build src/QuickLook.Plugin.ThreeDViewer -c Release
+dotnet run --project test/Regression -c Release
+```
+
+The suite exercises all available model samples, 3MF linked parts and invalid
+references, camera controls, language fallback, and the format switches in
+isolated portable settings. Its FBX path matrix checks mesh faces, animation,
+and external textures across spaces, punctuation, Unicode, relative paths,
+long paths, symbolic links, and a local UNC share. Windows settings and
+permissions determine which optional path cases can run. Pass extra model
+paths after `--` to include them in the run.
 
 ## License
 
