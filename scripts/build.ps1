@@ -50,6 +50,7 @@ function Assert-Package {
         'QuickLook.Plugin.Metadata.config',
         'AssimpNet.dll',
         'HelixToolkit.Wpf.dll',
+        'zh-Hans\QuickLook.Plugin.ThreeDViewer.resources.dll',
         'x64\assimp.dll',
         'x86\assimp.dll',
         'warmup.glb'

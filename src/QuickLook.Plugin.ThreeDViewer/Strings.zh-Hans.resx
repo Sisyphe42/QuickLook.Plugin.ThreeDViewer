@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Loading" xml:space="preserve"><value>正在构建预览…</value></data>
+  <data name="PreviewFailed" xml:space="preserve"><value>预览失败：{0}</value></data>
+  <data name="UnknownError" xml:space="preserve"><value>未知错误</value></data>
+  <data name="PreviewStatus" xml:space="preserve"><value>{0:N0} 面 · {1} · 左键旋转 / 右键平移 / 滚轮缩放</value></data>
+  <data name="Textured" xml:space="preserve"><value> · 贴图</value></data>
+  <data name="CannotPreview" xml:space="preserve"><value>无法预览此 3D 模型。</value></data>
+  <data name="AnimationOne" xml:space="preserve"><value>1 个动画 · 自动播放</value></data>
+  <data name="AnimationMany" xml:space="preserve"><value>{0:N0} 个动画 · 自动播放</value></data>
+  <data name="NoAnimation" xml:space="preserve"><value>无动画</value></data>
+  <data name="FileNotFound" xml:space="preserve"><value>找不到模型文件</value></data>
+  <data name="NoGeometry" xml:space="preserve"><value>未能从 {0} 读取到网格面。</value></data>
+  <data name="Simplified" xml:space="preserve"><value>模型有 {0:N0} 个面，预览最多显示 {1:N0} 个均匀抽样的面。</value></data>
+  <data name="TooManyComponents" xml:space="preserve"><value>3MF 项目包含过多的嵌套或重复组件。</value></data>
+  <data name="InvalidPartReference" xml:space="preserve"><value>无效的 3MF 模型分件引用：{0}</value></data>
+  <data name="InvalidPart" xml:space="preserve"><value>无效的 3MF 模型分件：{0}</value></data>
+  <data name="MissingOrCircularObject" xml:space="preserve"><value>3MF 对象引用缺失或形成循环：{0}</value></data>
+  <data name="MissingVertex" xml:space="preserve"><value>3MF 三角面引用了不存在的顶点。</value></data>
+  <data name="InvalidTransform" xml:space="preserve"><value>3MF 变换必须包含 12 个数值。</value></data>
+  <data name="MissingElement" xml:space="preserve"><value>缺少 3MF 元素：{0}</value></data>
+  <data name="InvalidNumber" xml:space="preserve"><value>3MF 几何中存在无效数值。</value></data>
+  <data name="NativeLibraryMissing" xml:space="preserve"><value>找不到插件的原生库：{0}</value></data>
+  <data name="NativeLibraryLoadFailed" xml:space="preserve"><value>无法加载 Assimp 原生库：{0}</value></data>
+</root>

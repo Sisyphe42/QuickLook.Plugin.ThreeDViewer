@@ -76,7 +76,7 @@ namespace QuickLook.Plugin.ThreeDViewer
         internal static LoadedModel Load(string path)
         {
             if (!File.Exists(path))
-                throw new FileNotFoundException("Model file not found", path);
+                throw new FileNotFoundException(LocalizedText.Get("FileNotFound"), path);
 
             NativeLibrary.EnsureInitialized();
 
@@ -89,7 +89,7 @@ namespace QuickLook.Plugin.ThreeDViewer
             sw.Stop();
 
             if (scene == null || !scene.HasMeshes)
-                throw new InvalidDataException("Assimp 未能从该文件中读取到任何网格： " + Path.GetFileName(path));
+                throw new InvalidDataException(LocalizedText.Format("NoGeometry", Path.GetFileName(path)));
 
             long faces = 0;
             foreach (Mesh m in scene.Meshes) faces += m.FaceCount;
@@ -112,9 +112,7 @@ namespace QuickLook.Plugin.ThreeDViewer
                 // The budget is an upper bound; the exact count is reported by the
                 // viewer after geometry is built.
                 result.SampledFaceCount = Math.Min(faces, MaxRenderedFaces);
-                result.Notice = string.Format(
-                    "模型共 {0:N0} 个面，已超过 50 万面阈值；已自动降级为均匀抽样预览（最多显示 {1:N0} 个面）。",
-                    faces, result.SampledFaceCount);
+                result.Notice = LocalizedText.Format("Simplified", faces, result.SampledFaceCount);
             }
 
             Diagnostics.Log(string.Format(

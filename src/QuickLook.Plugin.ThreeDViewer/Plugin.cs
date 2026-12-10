@@ -105,7 +105,7 @@ namespace QuickLook.Plugin.ThreeDViewer
         {
             var tb = new System.Windows.Controls.TextBlock
             {
-                Text = "无法预览此 3D 模型。\n\n" + ex.Message,
+                Text = LocalizedText.Get("CannotPreview") + "\n\n" + ex.Message,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(24),
                 FontSize = 14,

@@ -71,7 +71,7 @@ namespace QuickLook.Plugin.ThreeDViewer
                 Diagnostics.Log("Native init: " + full);
 
                 if (!File.Exists(full))
-                    throw new FileNotFoundException("assimp.dll not found next to the plugin (expected " + full + ")", full);
+                    throw new FileNotFoundException(LocalizedText.Format("NativeLibraryMissing", full), full);
 
                 // 1) Let AssimpNet resolve from our directory (no process-global side effects).
                 AssimpLibrary.Instance.Resolver.SetProbingPaths(dir);
@@ -82,7 +82,7 @@ namespace QuickLook.Plugin.ThreeDViewer
                 if (!AssimpLibrary.Instance.IsLibraryLoaded)
                 {
                     if (!AssimpLibrary.Instance.LoadLibrary(full))
-                        throw new InvalidOperationException("Failed to load native Assimp library: " + full);
+                        throw new InvalidOperationException(LocalizedText.Format("NativeLibraryLoadFailed", full));
                 }
 
                 Diagnostics.Log("Native OK: " + AssimpLibrary.Instance.LibraryPath +

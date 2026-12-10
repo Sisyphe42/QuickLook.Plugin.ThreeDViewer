@@ -30,6 +30,9 @@
   <ItemGroup>
     <Compile Include="AssemblyInfo.cs" />
     <Compile Include="Diagnostics.cs" />
+    <Compile Include="LocalizedText.cs" />
+    <EmbeddedResource Include="Strings.resx" />
+    <EmbeddedResource Include="Strings.zh-Hans.resx" />
     <Compile Include="Warmup.cs" />
     <Compile Include="Theme.cs" />
     <Compile Include="NativeLibrary.cs" />
@@ -85,6 +88,9 @@
           DestinationFiles="@(StageFile->'$(StageDir)%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(DepsRoot)x64\assimp.dll" DestinationFiles="$(StageDir)x64\assimp.dll" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(IntermediateSatelliteAssembliesWithTargetPath->'$(TargetDir)%(TargetPath)')"
+          DestinationFiles="@(IntermediateSatelliteAssembliesWithTargetPath->'$(StageDir)%(TargetPath)')"
+          SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(DepsRoot)x86\assimp.dll" DestinationFiles="$(StageDir)x86\assimp.dll" SkipUnchangedFiles="true" />
   </Target>
 

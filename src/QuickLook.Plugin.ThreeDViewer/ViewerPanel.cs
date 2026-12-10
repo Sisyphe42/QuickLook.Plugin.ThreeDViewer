@@ -54,7 +54,7 @@ namespace QuickLook.Plugin.ThreeDViewer
                 FontSize = 12,
                 Foreground = new SolidColorBrush(Theme.Foreground(theme)),
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                Text = "正在构建预览…",
+                Text = LocalizedText.Get("Loading"),
                 IsHitTestVisible = false,
             };
             _root.Children.Add(_status);
@@ -182,7 +182,7 @@ namespace QuickLook.Plugin.ThreeDViewer
 
             if (error != null || built == null)
             {
-                _status.Text = "预览失败：" + (error == null ? "未知错误" : error.Message);
+                _status.Text = LocalizedText.Format("PreviewFailed", error?.Message ?? LocalizedText.Get("UnknownError"));
                 _status.Foreground = new SolidColorBrush(Theme.Accent(_theme));
                 return;
             }
@@ -195,9 +195,8 @@ namespace QuickLook.Plugin.ThreeDViewer
                 FitCamera(built.Bounds);
                 _animator = new AnimationPlayer(built, model.Scene, this);
 
-                _status.Text = string.Format("{0:N0} 面 · {1} · 左键旋转 / 右键平移 / 滚轮缩放",
-                    built.RenderedFaceCount, _animator.Label);
-                if (built.HasTextures) _status.Text += " · 贴图";
+                _status.Text = LocalizedText.Format("PreviewStatus", built.RenderedFaceCount, _animator.Label);
+                if (built.HasTextures) _status.Text += LocalizedText.Get("Textured");
                 if (built.Degraded)
                 {
                     _noticeText.Text = model.Notice ?? string.Empty;
@@ -208,7 +207,7 @@ namespace QuickLook.Plugin.ThreeDViewer
             catch (Exception ex)
             {
                 Diagnostics.LogException("ViewerPanel.Apply", ex);
-                _status.Text = "预览失败：" + ex.Message;
+                _status.Text = LocalizedText.Format("PreviewFailed", ex.Message);
             }
         }
 

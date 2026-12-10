@@ -57,9 +57,12 @@ namespace QuickLook.Plugin.ThreeDViewer
                     if (a.HasNodeAnimations) _animations.Add(a);
                 }
             }
-            Label = _animations.Count > 0
-                ? string.Format("{0} 个动画 · 自动播放", _animations.Count)
-                : "无动画";
+            if (_animations.Count == 0)
+                Label = LocalizedText.Get("NoAnimation");
+            else if (_animations.Count == 1)
+                Label = LocalizedText.Get("AnimationOne");
+            else
+                Label = LocalizedText.Format("AnimationMany", _animations.Count);
 
             if (_animations.Count == 0) return;
 

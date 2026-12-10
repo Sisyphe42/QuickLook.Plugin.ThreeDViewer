@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Loading" xml:space="preserve"><value>Building preview…</value></data>
+  <data name="PreviewFailed" xml:space="preserve"><value>Preview failed: {0}</value></data>
+  <data name="UnknownError" xml:space="preserve"><value>Unknown error</value></data>
+  <data name="PreviewStatus" xml:space="preserve"><value>{0:N0} faces · {1} · Left-drag to rotate / right-drag to pan / scroll to zoom</value></data>
+  <data name="Textured" xml:space="preserve"><value> · Textured</value></data>
+  <data name="CannotPreview" xml:space="preserve"><value>Could not preview this 3D model.</value></data>
+  <data name="AnimationOne" xml:space="preserve"><value>1 animation · Autoplay</value></data>
+  <data name="AnimationMany" xml:space="preserve"><value>{0:N0} animations · Autoplay</value></data>
+  <data name="NoAnimation" xml:space="preserve"><value>No animation</value></data>
+  <data name="FileNotFound" xml:space="preserve"><value>Model file not found</value></data>
+  <data name="NoGeometry" xml:space="preserve"><value>No mesh faces found in {0}.</value></data>
+  <data name="Simplified" xml:space="preserve"><value>This model has {0:N0} faces. The preview samples up to {1:N0} faces.</value></data>
+  <data name="TooManyComponents" xml:space="preserve"><value>The 3MF build contains too many nested or repeated components.</value></data>
+  <data name="InvalidPartReference" xml:space="preserve"><value>Invalid 3MF model part reference: {0}</value></data>
+  <data name="InvalidPart" xml:space="preserve"><value>Invalid 3MF model part: {0}</value></data>
+  <data name="MissingOrCircularObject" xml:space="preserve"><value>Missing or circular 3MF object reference: {0}</value></data>
+  <data name="MissingVertex" xml:space="preserve"><value>A 3MF triangle references a missing vertex.</value></data>
+  <data name="InvalidTransform" xml:space="preserve"><value>A 3MF transform must contain 12 numbers.</value></data>
+  <data name="MissingElement" xml:space="preserve"><value>Missing 3MF element: {0}</value></data>
+  <data name="InvalidNumber" xml:space="preserve"><value>Invalid numeric value in 3MF geometry.</value></data>
+  <data name="NativeLibraryMissing" xml:space="preserve"><value>Plugin native library not found: {0}</value></data>
+  <data name="NativeLibraryLoadFailed" xml:space="preserve"><value>Could not load the Assimp native library: {0}</value></data>
+</root>
