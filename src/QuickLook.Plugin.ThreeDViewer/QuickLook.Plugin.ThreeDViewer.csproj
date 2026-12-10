@@ -48,7 +48,7 @@
   <!-- Host contract: never copied into the plugin package. -->
   <ItemGroup>
     <Reference Include="QuickLook.Common">
-      <HintPath>D:\scoop\apps\quicklook\current\QuickLook.Common.dll</HintPath>
+      <HintPath>$(QuickLookCommonPath)</HintPath>
       <Private>False</Private>
     </Reference>
   </ItemGroup>

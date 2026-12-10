@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <QuickLookCommonPath Condition="'$(QuickLookCommonPath)' == '' and Exists('$(MSBuildThisFileDirectory)artefacts\deps\QuickLook.Common.dll')">$(MSBuildThisFileDirectory)artefacts\deps\QuickLook.Common.dll</QuickLookCommonPath>
+    <QuickLookCommonPath Condition="'$(QuickLookCommonPath)' == ''">D:\scoop\apps\quicklook\current\QuickLook.Common.dll</QuickLookCommonPath>
+  </PropertyGroup>
+</Project>
