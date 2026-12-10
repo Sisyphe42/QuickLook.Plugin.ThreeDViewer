@@ -45,6 +45,8 @@ PY
 | Fixture | Expected result |
 |---|---|
 | `sample.*` (11 formats) | Each supported format opens through its import path. |
+| [Production assembly](production-assembly.3mf) | The synthetic Bambu-style 3MF shows one tetrahedron and two separate cubes for a total of 28 faces. It covers cross-part references, shared object IDs across parts, instance translations, and repeated instances. |
+| [Unicode FBX path](fbx-unicode-path/%E6%96%B9%E5%9D%97%E2%80%93%E7%90%83.FBX) | A byte-identical copy of `sample.fbx` with a Chinese filename, an en dash, and an uppercase extension. The preview shows 732 faces, plays the animation, and loads the adjacent checkerboard texture. |
 | `rich.glb` | PBR factors, four texture slots, two animation clips, and embedded textures. |
 | `bones.glb` | Skinning and skeletal animation with 12 bones. |
 | `multi-anim.glb`, `hierarchy.glb` | Animation channels and nested node transforms. |
@@ -53,3 +55,14 @@ PY
 | `knot.stl`, `bumpy.stl`, `twomat.obj`, `scene.3ds` | Smooth normals and models with multiple materials. |
 | `big.ply` (334,562 faces, generated locally) | The full mesh remains visible. |
 | `huge.ply`, `heavy.stl` (over 500,000 faces, generated locally) | The preview samples the mesh and displays a notice. |
+
+## Check format switches manually
+
+1. With the default settings, preview `production-assembly.3mf` and confirm
+   that ThreeDViewer reports 28 faces.
+2. Set `Enable3mf` to `false` in `QuickLook.Plugin.ThreeDViewer.config` in
+   QuickLook's user data directory, then restart QuickLook. Preview
+   `sample.3mf` to check whether another eligible plugin handles it. Open the
+   Unicode FBX fixture and confirm that ThreeDViewer still previews it.
+3. Set `Enable3mf` back to `true` and restart QuickLook. Confirm that
+   ThreeDViewer previews the assembly again.
