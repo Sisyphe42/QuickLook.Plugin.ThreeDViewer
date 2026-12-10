@@ -37,6 +37,7 @@
     <Compile Include="Theme.cs" />
     <Compile Include="NativeLibrary.cs" />
     <Compile Include="ModelLoader.cs" />
+    <Compile Include="ThreeMfProductionLoader.cs" />
     <Compile Include="MaterialFactory.cs" />
     <Compile Include="SceneBuilder.cs" />
     <Compile Include="AnimationPlayer.cs" />
@@ -71,6 +72,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Xml.Linq" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net462" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 

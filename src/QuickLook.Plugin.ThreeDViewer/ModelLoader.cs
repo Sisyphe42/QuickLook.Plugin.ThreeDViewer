@@ -73,6 +73,24 @@ namespace QuickLook.Plugin.ThreeDViewer
             return false;
         }
 
+        private static Scene ImportAssimp(string path, string extension)
+        {
+            using (var context = new AssimpContext())
+            {
+                try
+                {
+                    return context.ImportFile(path, SafePostProcess);
+                }
+                catch (AssimpException ex) when (extension == ".fbx" &&
+                    ex.Message.StartsWith("Error importing file: Unable to open file", StringComparison.Ordinal))
+                {
+                    // Keep the original model path for resolving external textures.
+                    using (var stream = File.OpenRead(path))
+                        return context.ImportFileFromStream(stream, SafePostProcess, "fbx");
+                }
+            }
+        }
+
         internal static LoadedModel Load(string path)
         {
             if (!File.Exists(path))
@@ -81,24 +99,26 @@ namespace QuickLook.Plugin.ThreeDViewer
             NativeLibrary.EnsureInitialized();
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            Scene scene;
-            using (var context = new AssimpContext())
+            string extension = Path.GetExtension(path).ToLowerInvariant();
+            long faces = 0;
+            Scene scene = extension == ".3mf" ? ThreeMfProductionLoader.TryLoad(path, out faces) : null;
+            if (scene == null)
             {
-                scene = context.ImportFile(path, SafePostProcess);
+                scene = ImportAssimp(path, extension);
+                if (scene != null)
+                    foreach (Mesh mesh in scene.Meshes) faces += mesh.FaceCount;
             }
             sw.Stop();
 
-            if (scene == null || !scene.HasMeshes)
+            if (scene == null || faces == 0)
                 throw new InvalidDataException(LocalizedText.Format("NoGeometry", Path.GetFileName(path)));
 
-            long faces = 0;
-            foreach (Mesh m in scene.Meshes) faces += m.FaceCount;
 
             var result = new LoadedModel
             {
                 Scene = scene,
                 SourcePath = path,
-                Extension = (Path.GetExtension(path) ?? string.Empty).ToLowerInvariant(),
+                Extension = extension,
                 FaceCount = faces,
                 ImportTime = sw.Elapsed,
                 Degraded = faces > HeavyFaceThreshold,
