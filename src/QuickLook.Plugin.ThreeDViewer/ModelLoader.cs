@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Assimp;
 
@@ -52,26 +51,6 @@ namespace QuickLook.Plugin.ThreeDViewer
 
         internal const PostProcessSteps SafePostProcess =
             PostProcessSteps.Triangulate | PostProcessSteps.FlipUVs | PostProcessSteps.GlobalScale;
-
-        private static readonly string[] SupportedExtensions =
-        {
-            ".glb", ".gltf", ".fbx", ".obj", ".stl", ".ply",
-            ".3ds", ".dae", ".off", ".x3d", ".3mf"
-        };
-
-        internal static IReadOnlyList<string> Extensions { get { return SupportedExtensions; } }
-
-        internal static bool IsSupported(string path)
-        {
-            if (string.IsNullOrEmpty(path) || Directory.Exists(path)) return false;
-            string ext;
-            try { ext = Path.GetExtension(path); }
-            catch { return false; }
-            if (string.IsNullOrEmpty(ext)) return false;
-            foreach (string e in SupportedExtensions)
-                if (string.Equals(ext, e, StringComparison.OrdinalIgnoreCase)) return true;
-            return false;
-        }
 
         private static Scene ImportAssimp(string path, string extension)
         {

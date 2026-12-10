@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Windows;
+using System.Xml;
+using QuickLook.Common.Helpers;
 using QuickLook.Common.Plugin;
 
 namespace QuickLook.Plugin.ThreeDViewer
@@ -22,6 +25,22 @@ namespace QuickLook.Plugin.ThreeDViewer
     /// </summary>
     public sealed class Plugin : IViewer
     {
+        private static readonly Dictionary<string, string> PreviewSettings =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { ".glb", "EnableGlb" },
+                { ".gltf", "EnableGltf" },
+                { ".fbx", "EnableFbx" },
+                { ".obj", "EnableObj" },
+                { ".stl", "EnableStl" },
+                { ".ply", "EnablePly" },
+                { ".3ds", "Enable3ds" },
+                { ".dae", "EnableDae" },
+                { ".off", "EnableOff" },
+                { ".x3d", "EnableX3d" },
+                { ".3mf", "Enable3mf" },
+            };
+
         public int Priority { get { return int.MaxValue; } }
 
         public void Init()
@@ -44,14 +63,24 @@ namespace QuickLook.Plugin.ThreeDViewer
             }
         }
 
-        /// <summary>
-        /// Explicit whitelist, matching Assimp's *verified* import set.
-        /// step / iges / usdz are deliberately absent: Assimp's IFC importer only
-        /// claims "stp" (not step/iges), and USDZ is not an Assimp import format.
-        /// </summary>
         public bool CanHandle(string path)
         {
-            return ModelLoader.IsSupported(path);
+            if (string.IsNullOrEmpty(path) || Directory.Exists(path)) return false;
+
+            string extension;
+            try { extension = Path.GetExtension(path); }
+            catch (ArgumentException) { return false; }
+
+            if (!PreviewSettings.TryGetValue(extension, out var setting)) return false;
+            try
+            {
+                return SettingHelper.Get(setting, true, typeof(Plugin).Namespace);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is XmlException)
+            {
+                Diagnostics.LogException("Read preview settings", ex);
+                return true;
+            }
         }
 
         public void Prepare(string path, ContextObject context)
