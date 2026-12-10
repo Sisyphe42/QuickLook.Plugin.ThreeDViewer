@@ -118,7 +118,7 @@ namespace QuickLook.Plugin.ThreeDViewer
             result.HasTextures = factory.HasAnyTexture;
             result.HasAnimations = scene.HasAnimations && scene.AnimationCount > 0;
             result.RenderedFaceCount = CountRenderedTriangles(root);
-            result.Bounds = ComputeBounds(root);
+            result.Bounds = ComputeBounds(root, Matrix3D.Identity);
             if (result.Bounds.IsEmpty) result.Bounds = new Rect3D(-1, -1, -1, 2, 2, 2);
 
             return result;
@@ -233,22 +233,23 @@ namespace QuickLook.Plugin.ThreeDViewer
             return n;
         }
 
-        private static Rect3D ComputeBounds(NodeDesc node)
+        private static Rect3D ComputeBounds(NodeDesc node, Matrix3D toWorld)
         {
             Rect3D bounds = Rect3D.Empty;
             if (node == null) return bounds;
+            var transform = new MatrixTransform3D(toWorld);
             foreach (var m in node.FrozenContent.Children)
             {
                 var gm = m as GeometryModel3D;
                 if (gm != null && gm.Geometry is MeshGeometry3D)
                 {
                     Rect3D b = gm.Geometry.Bounds;
-                    if (!b.IsEmpty) bounds.Union(b);
+                    if (!b.IsEmpty) bounds.Union(transform.TransformBounds(b));
                 }
             }
             foreach (NodeDesc c in node.Children)
             {
-                Rect3D b = ComputeBounds(c);
+                Rect3D b = ComputeBounds(c, c.LocalTransform * toWorld);
                 if (!b.IsEmpty) bounds.Union(b);
             }
             return bounds;
