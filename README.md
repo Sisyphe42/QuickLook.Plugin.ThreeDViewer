@@ -118,27 +118,34 @@ validation** and supply an existing tag to retry creating a draft manually.
 
 ## Test
 
-`test\models\` includes every supported format, a multi-part 3MF assembly,
-a Unicode FBX path, PBR factors, bone skinning, transparency, multi-level node
-transforms and multi-material meshes.
-See the [test model guide](test/models/README.md) for expected results and
-instructions for generating the large performance fixtures.
-
-Build the plugin before running the Windows WPF regression suite:
+From a Windows checkout with PowerShell 7 and the .NET SDK, run the complete
+suite with one command.
 
 ```powershell
-dotnet build src/QuickLook.Plugin.ThreeDViewer -c Release
-dotnet run --project test/Regression -c Release
+pwsh -File scripts/test.ps1
 ```
 
-The suite exercises all available model samples, 3MF linked parts and invalid
-references, animation timing and clip switching, camera controls, language
-fallback, and the format switches in isolated portable settings. Its FBX
-path matrix checks mesh faces, animation, and external textures across
-spaces, punctuation, Unicode, relative paths, long paths, symbolic links,
-and a local UNC share. Windows settings and
-permissions determine which optional path cases can run. Pass extra model
-paths after `--` to include them in the run.
+The **Windows regression** workflow runs this same command on branch
+pushes, pull requests, and manual runs. Tag pushes use the release
+workflow described above.
+
+The script restores missing dependencies, builds a Release package in a
+temporary directory, checks its contents, and runs the unpacked plugin in
+both x64 and x86 WPF hosts. QuickLook can stay open. The development link,
+installed plugins, and existing package are left alone. Use
+`-Architecture x64` or `-Architecture x86` to run just one host.
+
+The tests render a required sample for each of the 11 formats, load the
+other [model fixtures](test/models/README.md), and check the simplification
+threshold with generated grids. They also check Unicode PLY paths, linked
+and invalid 3MF parts, animation timing and clip switching, camera controls,
+localization, and format switches in isolated settings. The FBX checks
+cover external textures, Unicode, punctuation, relative and long paths,
+symbolic links, and a local UNC share. The runner reports any path cases
+skipped because of Windows settings or permissions.
+
+To preview extra models with the regression host, build the plugin normally
+and run `dotnet run --project test/Regression -c Release -- <model paths>`.
 
 ## License
 
