@@ -23,9 +23,15 @@ internal static class RoutingTests
         { ".3mf", "Enable3mf" },
     };
 
-    internal static bool IsSampleModel(string path)
+    internal static string[] GetSamples(string directory)
     {
-        return Settings.ContainsKey(Path.GetExtension(path).ToLowerInvariant());
+        var files = Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+            .Where(path => Settings.ContainsKey(Path.GetExtension(path).ToLowerInvariant())).ToArray();
+        var names = new HashSet<string>(files.Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase);
+        foreach (string extension in Settings.Keys)
+            if (!names.Contains("sample" + extension))
+                throw new FileNotFoundException("Missing required preview fixture: sample" + extension);
+        return files;
     }
 
     internal static void Run(string pluginPath, string scratch)

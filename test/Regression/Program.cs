@@ -44,11 +44,15 @@ internal static class Program
             using (var source = new HwndSource(new HwndSourceParameters("ThreeDViewer regression") { Width = 820, Height = 720 }))
             {
                 SetCulture("en-US");
-                var models = Directory.EnumerateFiles(samples, "*", SearchOption.AllDirectories)
-                    .Where(RoutingTests.IsSampleModel).Concat(paths.Select(Path.GetFullPath)).ToArray();
+                var models = RoutingTests.GetSamples(samples).Concat(paths.Select(Path.GetFullPath)).ToArray();
                 foreach (string path in models)
-                    Preview(plugin, source, path, "Building preview…", " faces ·");
+                    Preview(plugin, source, path, "Building preview…", " faces ·", (panel, viewport, text) =>
+                    {
+                        if (Path.GetFileNameWithoutExtension(path).Equals("sample", StringComparison.OrdinalIgnoreCase))
+                            CheckRendered(panel);
+                    });
                 Console.WriteLine("All " + models.Length + " sample previews loaded.");
+                CheckFaceBudget(plugin, source, scratch);
 
                 foreach (string file in new[] { "sample.glb", @"gltf-with-textures\sample.gltf" })
                     Preview(plugin, source, Path.Combine(samples, file), "Building preview…", "732 faces ·",
@@ -132,12 +136,46 @@ internal static class Program
             inspect?.Invoke(panel, viewport, status.Text);
             Console.WriteLine(Path.GetFileName(path) + ": " + status.Text);
         }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException("Preview regression for " + path, ex);
+        }
         finally
         {
             source.RootVisual = null;
             (panel as IDisposable)?.Dispose();
             plugin.Cleanup();
         }
+    }
+
+    private static void CheckFaceBudget(IViewer plugin, HwndSource source, string scratch)
+    {
+        foreach (bool simplified in new[] { false, true })
+        {
+            string path = GridFixture.Write(scratch, simplified);
+            Preview(plugin, source, path, "Building preview…", " faces ·", (panel, viewport, text) =>
+            {
+                int faces = viewport.Children.OfType<ModelVisual3D>().Sum(CountTriangles);
+                var notice = ((Grid)panel.Content).Children.OfType<Border>().Single(b => b.Child is TextBlock);
+                Check(simplified ? faces > 0 && faces <= 120000 : faces == 500000, "Rendered triangles: " + faces);
+                Check(text.StartsWith(faces.ToString("N0") + " faces ·", StringComparison.Ordinal), text);
+                Check((notice.Visibility == Visibility.Visible) == simplified, "Simplification notice visibility");
+                if (simplified)
+                {
+                    string message = ((TextBlock)notice.Child).Text;
+                    Check(message.Contains("500,001") && message.Contains("120,000"), message);
+                }
+            });
+        }
+        Console.WriteLine("PASS: 500,000 faces kept, 500,001 faces sampled with a notice.");
+    }
+
+    private static int CountTriangles(ModelVisual3D node)
+    {
+        var group = node.Content as Model3DGroup;
+        int local = group == null ? 0 : group.Children.OfType<GeometryModel3D>()
+            .Select(model => model.Geometry).OfType<MeshGeometry3D>().Sum(mesh => mesh.TriangleIndices.Count / 3);
+        return local + node.Children.OfType<ModelVisual3D>().Sum(CountTriangles);
     }
 
     private static void CheckCubeMotion(UserControl panel, HelixViewport3D viewport, string file)
