@@ -12,6 +12,9 @@
      -RollbackHelixViewer reverses this.
 
   Nothing is applied by default: -Deploy / -DisableHelixViewer are opt-in.
+
+.PARAMETER OutputDirectory
+  Place the staging folder and plugin archive here instead of artefacts.
 #>
 [CmdletBinding()]
 param(
@@ -21,14 +24,17 @@ param(
     [switch]$SkipBuild,
     [switch]$VerifyOnly,
     [ValidatePattern('^v\d+\.\d+\.\d+$|^$')]
-    [string]$ReleaseTag
+    [string]$ReleaseTag,
+    [string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Proj = Join-Path $Root 'src\QuickLook.Plugin.ThreeDViewer\QuickLook.Plugin.ThreeDViewer.csproj'
-$Stage = Join-Path $Root 'artefacts\package'
-$OutDir = Join-Path $Root 'artefacts'
+$OutDir = if ($OutputDirectory) {
+    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+} else { Join-Path $Root 'artefacts' }
+$Stage = Join-Path $OutDir 'package'
 $QlPlugin = Join-Path $OutDir 'QuickLook.Plugin.ThreeDViewer.qlplugin'
 $UserData = 'D:\scoop\persist\quicklook\UserData'
 $PluginRoot = Join-Path $UserData 'QuickLook.Plugin'
@@ -41,29 +47,31 @@ function Write-Step($msg) { Write-Host "`n=== $msg ===" -ForegroundColor Cyan }
 
 function Invoke-Build {
     Write-Step 'Build (dotnet build -c Release)'
-    & dotnet build $Proj -c Release -v:m
+    & dotnet build $Proj -c Release -v:m "-p:StageDir=$Stage/"
     if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }
 }
 
+$PackageFiles = @(
+    'QuickLook.Plugin.ThreeDViewer.dll',
+    'QuickLook.Plugin.Metadata.config',
+    'AssimpNet.dll',
+    'HelixToolkit.Wpf.dll',
+    'zh-Hans/QuickLook.Plugin.ThreeDViewer.resources.dll',
+    'x64/assimp.dll',
+    'x86/assimp.dll',
+    'warmup.glb'
+)
+
 function Assert-Package {
     Write-Step 'Verify staged package'
-    $required = @(
-        'QuickLook.Plugin.ThreeDViewer.dll',
-        'QuickLook.Plugin.Metadata.config',
-        'AssimpNet.dll',
-        'HelixToolkit.Wpf.dll',
-        'zh-Hans\QuickLook.Plugin.ThreeDViewer.resources.dll',
-        'x64\assimp.dll',
-        'x86\assimp.dll',
-        'warmup.glb'
-    )
-    foreach ($r in $required) {
+    foreach ($r in $PackageFiles) {
         $p = Join-Path $Stage $r
-        if (-not (Test-Path $p)) { throw "Missing staged file: $r" }
-        Write-Host ("  OK  {0,-45} {1,10:N0} bytes" -f $r, (Get-Item $p).Length)
+        $file = Get-Item -LiteralPath $p
+        if ($file.PSIsContainer -or $file.Length -eq 0) { throw "Invalid staged file: $r" }
+        Write-Host ("  OK  {0,-45} {1,10:N0} bytes" -f $r, $file.Length)
     }
     # Namespace must match the entry class namespace (PluginInstaller uses it as dir name).
-    [xml]$meta = Get-Content (Join-Path $Stage 'QuickLook.Plugin.Metadata.config') -Raw
+    [xml]$meta = Get-Content -LiteralPath (Join-Path $Stage 'QuickLook.Plugin.Metadata.config') -Raw
     $ns = $meta.Metadata.Namespace
     if ($ns -ne 'QuickLook.Plugin.ThreeDViewer') { throw "Unexpected Metadata Namespace: $ns" }
     Write-Host "  OK  Namespace = $ns"
@@ -84,10 +92,10 @@ function Assert-Package {
 function New-QlPlugin {
     Write-Step 'Create .qlplugin (flat zip root)'
     # Runtime diagnostics / test scratch files must never ship.
-    Get-ChildItem $Stage -File -Include '*.log','*.pdb','sample.glb','*.debug' -Recurse -ErrorAction SilentlyContinue |
+    Get-ChildItem -LiteralPath $Stage -File -Recurse |
+        Where-Object { $_.Extension -in '.log', '.pdb', '.debug' -or $_.Name -eq 'sample.glb' } |
         Remove-Item -Force -ErrorAction SilentlyContinue
-    if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir | Out-Null }
-    if (Test-Path $QlPlugin) { Remove-Item $QlPlugin -Force }
+    if (Test-Path -LiteralPath $QlPlugin) { Remove-Item -LiteralPath $QlPlugin -Force }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::CreateFromDirectory($Stage, $QlPlugin,
         [System.IO.Compression.CompressionLevel]::Optimal, $false)
@@ -95,17 +103,18 @@ function New-QlPlugin {
     try {
         Write-Host "  Entries: $($zip.Entries.Count)"
         $zip.Entries | ForEach-Object { Write-Host ("    {0,-48} {1,10:N0}" -f $_.FullName, $_.Length) }
-        $rootMeta = $zip.GetEntry('QuickLook.Plugin.Metadata.config')
-        if ($null -eq $rootMeta) { throw 'Metadata.config is not at the zip root' }
+        $names = $zip.Entries | ForEach-Object { $_.FullName.Replace('\', '/') }
+        $unexpected = Compare-Object -ReferenceObject $PackageFiles -DifferenceObject $names -CaseSensitive
+        if ($unexpected) { throw "Unexpected plugin package contents: $($unexpected.InputObject -join ', ')" }
     } finally { $zip.Dispose() }
-    Write-Host ("  Created: {0} ({1:N0} bytes)" -f $QlPlugin, (Get-Item $QlPlugin).Length)
+    Write-Host ("  Created: {0} ({1:N0} bytes)" -f $QlPlugin, (Get-Item -LiteralPath $QlPlugin).Length)
 }
 
 function Invoke-Deploy {
     Write-Step 'Deploy to QuickLook UserData'
     if (-not (Test-Path $PluginRoot)) { throw "Plugin scan dir not found: $PluginRoot" }
     if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Path $TargetDir | Out-Null }
-    Get-ChildItem $Stage -Recurse -File | ForEach-Object {
+    Get-ChildItem -LiteralPath $Stage -Recurse -File | ForEach-Object {
         $rel = $_.FullName.Substring($Stage.Length).TrimStart('\')
         $dest = Join-Path $TargetDir $rel
         $destDir = Split-Path -Parent $dest

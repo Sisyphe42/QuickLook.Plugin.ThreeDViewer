@@ -27,16 +27,35 @@ internal static class Program
             return 0;
         }
 
-        string repo = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\.."));
-        string pluginPath = Path.Combine(repo, "artefacts", "package", "QuickLook.Plugin.ThreeDViewer.dll");
-        var entry = Assembly.LoadFrom(pluginPath).GetType("QuickLook.Plugin.ThreeDViewer.Plugin", true);
-        ((IViewer)Activator.CreateInstance(entry)).Init();
-        var plugin = (IViewer)Activator.CreateInstance(entry);
-        string samples = Path.Combine(repo, "test", "models");
+        string pluginDirectory;
+        string samples;
+        if (paths.Length == 4 && paths[0] == "--package")
+        {
+            pluginDirectory = Path.GetFullPath(paths[1]);
+            samples = Path.GetFullPath(paths[2]);
+            string architecture = Environment.Is64BitProcess ? "x64" : "x86";
+            if (architecture != paths[3])
+            {
+                Console.Error.WriteLine("Expected " + paths[3] + " host, got " + architecture);
+                return 1;
+            }
+            Console.WriteLine("Testing packaged plugin in an " + architecture + " process.");
+            paths = new string[0];
+        }
+        else
+        {
+            string repo = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\.."));
+            pluginDirectory = Path.Combine(repo, "artefacts", "package");
+            samples = Path.Combine(repo, "test", "models");
+        }
         string scratch = Path.Combine(Path.GetTempPath(), "ThreeDViewer-regression-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratch);
         try
         {
+            string pluginPath = Path.Combine(pluginDirectory, "QuickLook.Plugin.ThreeDViewer.dll");
+            var entry = Assembly.LoadFrom(pluginPath).GetType("QuickLook.Plugin.ThreeDViewer.Plugin", true);
+            ((IViewer)Activator.CreateInstance(entry)).Init();
+            var plugin = (IViewer)Activator.CreateInstance(entry);
             RoutingTests.Run(pluginPath, scratch);
             string unicodeFbx = Path.Combine(samples, "fbx-unicode-path", "方块–球.FBX");
             string production = Path.Combine(samples, "production-assembly.3mf");
@@ -133,6 +152,7 @@ internal static class Program
             }
             Check(status.Text.Contains(expected), path + ": " + status.Text);
             Check(viewport.Orthographic && viewport.Camera is OrthographicCamera, "Default projection");
+            panel.UpdateLayout();
             inspect?.Invoke(panel, viewport, status.Text);
             Console.WriteLine(Path.GetFileName(path) + ": " + status.Text);
         }
@@ -285,12 +305,21 @@ internal static class Program
 
     private static void Press(HelixViewport3D viewport, PresentationSource source, Key key, bool handled = true)
     {
+        // The viewport reads the real keyboard modifiers even for routed test events.
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        while (Keyboard.Modifiers != ModifierKeys.None && DateTime.UtcNow < deadline)
+        {
+            Dispatcher.CurrentDispatcher.Invoke(new Action(() => { }), DispatcherPriority.Background);
+            Thread.Sleep(16);
+        }
+        Check(Keyboard.Modifiers == ModifierKeys.None, "Held modifier during " + key + ": " + Keyboard.Modifiers);
+        Check(PresentationSource.FromVisual(viewport.CameraController) == source, "Camera input is disconnected");
         var input = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key)
         {
             RoutedEvent = Keyboard.PreviewKeyDownEvent
         };
         viewport.CameraController.RaiseEvent(input);
-        Check(input.Handled == handled, "Unexpected key handling for " + key);
+        Check(input.Handled == handled, "Unexpected key handling for " + key + ", modifiers " + Keyboard.Modifiers);
     }
 
     private static void CheckRendered(UserControl panel)

@@ -1,8 +1,10 @@
 # Test models
 
-This directory contains the model fixtures for ThreeDViewer. Generate
-`big.ply`, `huge.ply`, and `heavy.stl` locally for performance tests. Git
-ignores these three files.
+Run `pwsh -File scripts/test.ps1` from the repository root. The regression
+suite creates temporary PLY grids with 500,000 and 500,001 triangles. It
+checks the rendered triangle count and the simplification notice at both
+sizes. The larger performance fixtures below are optional and Git ignores
+them.
 
 ## Generate large fixtures
 

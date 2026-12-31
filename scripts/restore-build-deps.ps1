@@ -1,17 +1,38 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param()
+param([switch]$IfMissing)
 
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $root = Split-Path -Parent $PSScriptRoot
 $deps = Join-Path $root 'artefacts/deps'
 
 function Install-ArchiveFiles {
     param([string]$Uri, [string]$Sha256, [hashtable]$Entries)
 
+    if ($IfMissing) {
+        $missing = $Entries.Values | Where-Object { -not (Test-Path -LiteralPath (Join-Path $deps $_) -PathType Leaf) }
+        if (-not $missing) { return }
+    }
+
+    $file = [IO.Path]::GetFileName($Uri)
+    Write-Host "Restoring $file"
+    $timeouts = @{ TimeoutSec = 120 }
+    # Recent PowerShell versions time connection setup and stalled reads separately.
+    if ((Get-Command Invoke-WebRequest).Parameters.ContainsKey('OperationTimeoutSeconds')) {
+        $timeouts.OperationTimeoutSeconds = 45
+    }
     $download = [IO.Path]::GetTempFileName()
     try {
-        Invoke-WebRequest -Uri $Uri -OutFile $download -MaximumRetryCount 2
+        for ($attempt = 1; $attempt -le 3; $attempt++) {
+            try {
+                Invoke-WebRequest -Uri $Uri -OutFile $download @timeouts
+                break
+            } catch {
+                if ($attempt -eq 3) { throw }
+                Write-Warning "Retrying $file after a download error: $($_.Exception.Message)"
+            }
+        }
         if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne $Sha256) {
             throw "SHA-256 mismatch for $Uri"
         }
