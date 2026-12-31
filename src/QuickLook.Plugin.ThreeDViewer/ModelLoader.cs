@@ -60,12 +60,12 @@ namespace QuickLook.Plugin.ThreeDViewer
                 {
                     return context.ImportFile(path, SafePostProcess);
                 }
-                catch (AssimpException ex) when (extension == ".fbx" &&
+                catch (AssimpException ex) when ((extension == ".fbx" || extension == ".ply") &&
                     ex.Message.StartsWith("Error importing file: Unable to open file", StringComparison.Ordinal))
                 {
                     // Keep the original model path for resolving external textures.
                     using (var stream = File.OpenRead(path))
-                        return context.ImportFileFromStream(stream, SafePostProcess, "fbx");
+                        return context.ImportFileFromStream(stream, SafePostProcess, extension.Substring(1));
                 }
             }
         }

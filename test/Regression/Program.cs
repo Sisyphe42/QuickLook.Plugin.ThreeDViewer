@@ -71,6 +71,10 @@ internal static class Program
                             CheckRendered(panel);
                     });
                 Console.WriteLine("All " + models.Length + " sample previews loaded.");
+                string unicodePly = Path.Combine(scratch, "网格 – sample.PLY");
+                File.Copy(Path.Combine(samples, "sample.ply"), unicodePly);
+                Preview(plugin, source, unicodePly, "Building preview…", "452 faces ·",
+                    (panel, viewport, text) => CheckRendered(panel));
                 CheckFaceBudget(plugin, source, scratch);
 
                 foreach (string file in new[] { "sample.glb", @"gltf-with-textures\sample.gltf" })
