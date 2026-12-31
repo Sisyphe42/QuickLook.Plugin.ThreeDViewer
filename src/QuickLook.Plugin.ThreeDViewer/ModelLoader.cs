@@ -92,6 +92,11 @@ namespace QuickLook.Plugin.ThreeDViewer
             if (scene == null || faces == 0)
                 throw new InvalidDataException(LocalizedText.Format("NoGeometry", Path.GetFileName(path)));
 
+            // The bundled glTF importer stores key times and duration in milliseconds
+            // but reports the sampling frequency as TicksPerSecond.
+            if (extension == ".glb" || extension == ".gltf")
+                foreach (Animation animation in scene.Animations)
+                    animation.TicksPerSecond = 1000;
 
             var result = new LoadedModel
             {

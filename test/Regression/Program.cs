@@ -49,12 +49,17 @@ internal static class Program
                     Preview(plugin, source, path, "Building preview…", " faces ·");
                 Console.WriteLine("All " + models.Length + " sample previews loaded.");
 
+                foreach (string file in new[] { "sample.glb", @"gltf-with-textures\sample.gltf" })
+                    Preview(plugin, source, Path.Combine(samples, file), "Building preview…", "732 faces ·",
+                        (panel, viewport, text) => CheckCubeMotion(panel, viewport, file));
+
                 FbxPathTests.Run(samples, scratch, path =>
                     Preview(plugin, source, path, "Building preview…", "732 faces ·", (panel, viewport, text) =>
                         Check(text.Contains("1 animation · Autoplay") && text.Contains("Textured"), path + ": " + text)));
                 Preview(plugin, source, unicodeFbx, "Building preview…", " faces ·", (panel, viewport, text) =>
                 {
                     Check(text.Contains("1 animation · Autoplay") && text.Contains("Textured"), text);
+                    CheckCubeMotion(panel, viewport, unicodeFbx);
                     CheckProjection(panel, viewport, source);
                 });
                 Preview(plugin, source, production, "Building preview…", "28 faces ·", (panel, viewport, text) =>
@@ -120,6 +125,26 @@ internal static class Program
             (panel as IDisposable)?.Dispose();
             plugin.Cleanup();
         }
+    }
+
+    private static void CheckCubeMotion(UserControl panel, HelixViewport3D viewport, string file)
+    {
+        // The cube rises from 0.6 to 1.4 in the first half of a 2.5 s loop.
+        var cube = viewport.Children.OfType<ModelVisual3D>().SelectMany(root => root.Children)
+            .Single(node => node.Transform.Value.OffsetX < 0);
+        WaitForPose(panel, () => cube.Transform.Value.OffsetY > 0.8, "Cube did not rise in " + file);
+    }
+
+    private static void WaitForPose(UserControl panel, Func<bool> reached, string message)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        while (!reached() && DateTime.UtcNow < deadline)
+        {
+            panel.InvalidateVisual();
+            Dispatcher.CurrentDispatcher.Invoke(new Action(() => { }), DispatcherPriority.Background);
+            Thread.Sleep(16);
+        }
+        Check(reached(), message);
     }
 
     private static void CheckProjection(UserControl panel, HelixViewport3D viewport, HwndSource source)
