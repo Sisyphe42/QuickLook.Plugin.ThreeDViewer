@@ -10,8 +10,13 @@
   <data name="PreviewStatus" xml:space="preserve"><value>{0:N0} faces · {1} · Left-drag to rotate / right-drag to pan / scroll to zoom / ↑↓ FOV</value></data>
   <data name="Textured" xml:space="preserve"><value> · Textured</value></data>
   <data name="CannotPreview" xml:space="preserve"><value>Could not preview this 3D model.</value></data>
-  <data name="AnimationOne" xml:space="preserve"><value>1 animation · Autoplay</value></data>
-  <data name="AnimationMany" xml:space="preserve"><value>{0:N0} animations · Autoplay</value></data>
+  <data name="AnimationOne" xml:space="preserve"><value>1 animation</value></data>
+  <data name="AnimationMany" xml:space="preserve"><value>{0:N0} animations</value></data>
+  <data name="PreviousAnimation" xml:space="preserve"><value>Previous animation</value></data>
+  <data name="NextAnimation" xml:space="preserve"><value>Next animation</value></data>
+  <data name="PauseAnimation" xml:space="preserve"><value>Pause</value></data>
+  <data name="PlayAnimation" xml:space="preserve"><value>Play</value></data>
+  <data name="UnnamedAnimation" xml:space="preserve"><value>Animation {0}</value></data>
   <data name="NoAnimation" xml:space="preserve"><value>No animation</value></data>
   <data name="FileNotFound" xml:space="preserve"><value>Model file not found</value></data>
   <data name="NoGeometry" xml:space="preserve"><value>No mesh faces found in {0}.</value></data>

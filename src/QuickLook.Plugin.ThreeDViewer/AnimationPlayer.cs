@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
-using System.Windows.Threading;
 using Assimp;
 using WpfVector3D = System.Windows.Media.Media3D.Vector3D;
 using WpfQuaternion = System.Windows.Media.Media3D.Quaternion;
@@ -24,19 +22,24 @@ namespace QuickLook.Plugin.ThreeDViewer
     /// </summary>
     internal sealed class AnimationPlayer : IDisposable
     {
-        private readonly BuiltScene _built;
-        private readonly List<Animation> _animations;
-        private readonly Dispatcher _dispatcher;
-        private readonly List<ChannelBinding> _channels = new List<ChannelBinding>();
-        private bool _attached;
+        private readonly List<Clip> _clips = new List<Clip>();
         private bool _disposed;
-        private double _elapsedSeconds;
-        private long _lastTick;
-        private double _durationSeconds;
+        private double _timeTicks;
+        private int _lastTick;
 
-        internal bool IsPlaying { get { return _attached && !_disposed; } }
-        internal int AnimationCount { get { return _animations.Count; } }
-        internal string Label { get; private set; }
+        internal bool IsPlaying { get; private set; }
+        internal int AnimationCount => _clips.Count;
+        internal int ClipIndex { get; private set; }
+        private Clip Current => _clips[ClipIndex];
+        internal string ClipName => Current.Name;
+
+        private sealed class Clip
+        {
+            internal string Name;
+            internal double TicksPerSecond;
+            internal double Duration;
+            internal readonly List<ChannelBinding> Channels = new List<ChannelBinding>();
+        }
 
         private sealed class ChannelBinding
         {
@@ -45,65 +48,74 @@ namespace QuickLook.Plugin.ThreeDViewer
             internal NodeAnimationChannel Channel;
         }
 
-        internal AnimationPlayer(BuiltScene built, Scene scene, FrameworkElement owner)
+        internal AnimationPlayer(BuiltScene built, Scene scene)
         {
-            _built = built;
-            _dispatcher = owner.Dispatcher;
-            _animations = new List<Animation>();
-            if (scene.HasAnimations)
+            foreach (Animation animation in scene.Animations)
             {
-                foreach (Animation a in scene.Animations)
+                if (!animation.HasNodeAnimations) continue;
+                double rate = animation.TicksPerSecond > 0 ? animation.TicksPerSecond : 25;
+                var clip = new Clip
                 {
-                    if (a.HasNodeAnimations) _animations.Add(a);
+                    Name = animation.Name,
+                    TicksPerSecond = rate,
+                    Duration = animation.DurationInTicks > 0 ? animation.DurationInTicks : rate,
+                };
+                foreach (NodeAnimationChannel ch in animation.NodeAnimationChannels)
+                {
+                    if (string.IsNullOrEmpty(ch.NodeName) ||
+                        !built.Nodes.TryGetValue(ch.NodeName, out var visual) ||
+                        !built.RestTransforms.TryGetValue(ch.NodeName, out var rest))
+                        continue;
+                    clip.Channels.Add(new ChannelBinding { Visual = visual, Rest = rest, Channel = ch });
                 }
+                if (clip.Channels.Count > 0) _clips.Add(clip);
             }
-            if (_animations.Count == 0)
-                Label = LocalizedText.Get("NoAnimation");
-            else if (_animations.Count == 1)
-                Label = LocalizedText.Get("AnimationOne");
-            else
-                Label = LocalizedText.Format("AnimationMany", _animations.Count);
 
-            if (_animations.Count == 0) return;
+            if (_clips.Count == 0) return;
+            ApplyPose();
+            SetPlaying(true);
+        }
 
-            // Use the first animation as the timeline. glTF usually has one clip;
-            // overlapping clips would need a mixer, which is out of scope for a
-            // lightweight preview.
-            Animation clip = _animations[0];
-            _durationSeconds = clip.TicksPerSecond > 0
-                ? clip.DurationInTicks / clip.TicksPerSecond
-                : clip.DurationInTicks / 25.0;
-            if (_durationSeconds <= 0) _durationSeconds = 1.0;
-
-            foreach (NodeAnimationChannel ch in clip.NodeAnimationChannels)
+        internal void SetPlaying(bool playing)
+        {
+            if (_disposed || _clips.Count == 0 || playing == IsPlaying) return;
+            if (playing)
             {
-                ModelVisual3D visual;
-                Matrix3D rest;
-                if (string.IsNullOrEmpty(ch.NodeName) ||
-                    !_built.Nodes.TryGetValue(ch.NodeName, out visual) ||
-                    !_built.RestTransforms.TryGetValue(ch.NodeName, out rest))
-                    continue;
-                _channels.Add(new ChannelBinding { Visual = visual, Rest = rest, Channel = ch });
+                _lastTick = Environment.TickCount;
+                CompositionTarget.Rendering += OnRendering;
             }
+            else
+                CompositionTarget.Rendering -= OnRendering;
+            IsPlaying = playing;
+        }
 
+        internal void ChangeClip(int step)
+        {
+            if (_disposed || _clips.Count < 2) return;
+            // The next clip may animate a different set of nodes.
+            foreach (ChannelBinding binding in Current.Channels)
+                binding.Visual.Transform = new MatrixTransform3D(binding.Rest);
+            ClipIndex = (ClipIndex + step + _clips.Count) % _clips.Count;
+            _timeTicks = 0;
             _lastTick = Environment.TickCount;
-            CompositionTarget.Rendering += OnRendering;
-            _attached = true;
-            Diagnostics.Log("Animation started: " + _channels.Count + " channels, duration " + _durationSeconds + "s");
+            ApplyPose();
         }
 
         private void OnRendering(object sender, EventArgs e)
         {
-            if (_disposed) return;
-            long now = Environment.TickCount;
-            double dt = (now - _lastTick) / 1000.0;
+            if (!IsPlaying) return;
+            int now = Environment.TickCount;
+            double dt = unchecked(now - _lastTick) / 1000.0;
             _lastTick = now;
             if (dt < 0 || dt > 0.25) dt = 1.0 / 60.0; // clamp after stalls / first frame
-            _elapsedSeconds += dt;
-            double timeTicks = (_elapsedSeconds % _durationSeconds) * (_animations[0].TicksPerSecond > 0
-                ? _animations[0].TicksPerSecond : 25.0);
+            _timeTicks = (_timeTicks + dt * Current.TicksPerSecond) % Current.Duration;
+            ApplyPose();
+        }
 
-            foreach (ChannelBinding b in _channels)
+        private void ApplyPose()
+        {
+            double timeTicks = _timeTicks;
+            foreach (ChannelBinding b in Current.Channels)
             {
                 var m = b.Rest;
                 WpfVector3D pos = new WpfVector3D(m.OffsetX, m.OffsetY, m.OffsetZ);
@@ -203,14 +215,9 @@ namespace QuickLook.Plugin.ThreeDViewer
         public void Dispose()
         {
             if (_disposed) return;
+            SetPlaying(false);
             _disposed = true;
-            if (_attached)
-            {
-                try { CompositionTarget.Rendering -= OnRendering; }
-                catch { }
-                _attached = false;
-            }
-            _channels.Clear();
+            _clips.Clear();
         }
     }
 }

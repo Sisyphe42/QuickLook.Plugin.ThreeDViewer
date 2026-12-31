@@ -47,7 +47,7 @@ PY
 | `sample.*` (11 formats) | Each supported format opens through its import path. |
 | [Production assembly](production-assembly.3mf) | The synthetic Bambu-style 3MF shows one tetrahedron and two separate cubes for a total of 28 faces. It covers cross-part references, shared object IDs across parts, instance translations, and repeated instances. |
 | [Unicode FBX path](fbx-unicode-path/%E6%96%B9%E5%9D%97%E2%80%93%E7%90%83.FBX) | A byte-identical copy of `sample.fbx` with a Chinese filename, an en dash, and an uppercase extension. The preview shows 732 faces, plays the animation, and loads the adjacent checkerboard texture. |
-| `rich.glb` | PBR factors, four texture slots, two animation clips, and embedded textures. |
+| `rich.glb` | PBR factors, four texture slots, and embedded textures. Suzanne moves vertically in the first clip. Switch to the second clip to see Suzanne return to rest and the torus rotate. |
 | `bones.glb` | Skinning and skeletal animation with 12 bones. |
 | `multi-anim.glb`, `hierarchy.glb` | Animation channels and nested node transforms. |
 | `glass-glow.glb` | Alpha blending and emissive materials. |

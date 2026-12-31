@@ -10,8 +10,13 @@
   <data name="PreviewStatus" xml:space="preserve"><value>{0:N0} 面 · {1} · 左键旋转 / 右键平移 / 滚轮缩放 / ↑↓ 视角</value></data>
   <data name="Textured" xml:space="preserve"><value> · 贴图</value></data>
   <data name="CannotPreview" xml:space="preserve"><value>无法预览此 3D 模型。</value></data>
-  <data name="AnimationOne" xml:space="preserve"><value>1 个动画 · 自动播放</value></data>
-  <data name="AnimationMany" xml:space="preserve"><value>{0:N0} 个动画 · 自动播放</value></data>
+  <data name="AnimationOne" xml:space="preserve"><value>1 个动画</value></data>
+  <data name="AnimationMany" xml:space="preserve"><value>{0:N0} 个动画</value></data>
+  <data name="PreviousAnimation" xml:space="preserve"><value>上一段动画</value></data>
+  <data name="NextAnimation" xml:space="preserve"><value>下一段动画</value></data>
+  <data name="PauseAnimation" xml:space="preserve"><value>暂停</value></data>
+  <data name="PlayAnimation" xml:space="preserve"><value>播放</value></data>
+  <data name="UnnamedAnimation" xml:space="preserve"><value>动画 {0}</value></data>
   <data name="NoAnimation" xml:space="preserve"><value>无动画</value></data>
   <data name="FileNotFound" xml:space="preserve"><value>找不到模型文件</value></data>
   <data name="NoGeometry" xml:space="preserve"><value>未能从 {0} 读取到网格面。</value></data>

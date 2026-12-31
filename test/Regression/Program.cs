@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -53,17 +54,25 @@ internal static class Program
                     Preview(plugin, source, Path.Combine(samples, file), "Building preview…", "732 faces ·",
                         (panel, viewport, text) => CheckCubeMotion(panel, viewport, file));
 
+                Preview(plugin, source, Path.Combine(samples, "rich.glb"), "Building preview…", "2 animations",
+                    (panel, viewport, text) => CheckPlayback(panel, viewport, source));
                 FbxPathTests.Run(samples, scratch, path =>
                     Preview(plugin, source, path, "Building preview…", "732 faces ·", (panel, viewport, text) =>
-                        Check(text.Contains("1 animation · Autoplay") && text.Contains("Textured"), path + ": " + text)));
+                        Check(text.Contains("1 animation ·") && text.Contains("Textured") &&
+                            PlaybackButton(panel, "K") == "Pause", path + ": " + text)));
                 Preview(plugin, source, unicodeFbx, "Building preview…", " faces ·", (panel, viewport, text) =>
                 {
-                    Check(text.Contains("1 animation · Autoplay") && text.Contains("Textured"), text);
+                    Check(text.Contains("1 animation ·") && text.Contains("Textured"), text);
+                    Check(PlaybackBar(panel).Children.OfType<Button>().Count() == 1, "Single clip controls");
+                    Press(viewport, source, Key.J, false);
+                    Press(viewport, source, Key.L, false);
                     CheckCubeMotion(panel, viewport, unicodeFbx);
                     CheckProjection(panel, viewport, source);
                 });
                 Preview(plugin, source, production, "Building preview…", "28 faces ·", (panel, viewport, text) =>
                 {
+                    Check(PlaybackBar(panel) == null, "Static preview has no playback bar");
+                    Press(viewport, source, Key.K, false);
                     var camera = (OrthographicCamera)viewport.Camera;
                     Point3D target = camera.Position + camera.LookDirection;
                     Check((target - new Point3D(6, 1, -1)).Length < 1e-6, "3MF transforms and Z-up");
@@ -72,12 +81,16 @@ internal static class Program
                 Preview(plugin, source, invalid, "Building preview…", "Preview failed: Invalid 3MF model part reference");
                 SetCulture("zh-CN");
                 Preview(plugin, source, unicodeFbx, "正在构建预览…", " 面 ·", (panel, viewport, text) =>
-                    Check(text.Contains("自动播放") && text.Contains("贴图"), text));
+                {
+                    Check(text.Contains("1 个动画") && text.Contains("贴图") && PlaybackButton(panel, "K") == "暂停", text);
+                    Press(viewport, source, Key.K);
+                    Check(PlaybackButton(panel, "K") == "播放", "Localized play button");
+                });
                 Preview(plugin, source, invalid, "正在构建预览…", "预览失败：无效的 3MF 模型分件引用");
                 SetCulture("fr-FR");
                 Preview(plugin, source, production, "Building preview…", "28 faces ·");
             }
-            Console.WriteLine("PASS: Unicode FBX, production 3MF, camera controls, and localization.");
+            Console.WriteLine("PASS: Unicode FBX, production 3MF, animation playback, camera controls, and localization.");
             return 0;
         }
         catch (Exception ex)
@@ -147,6 +160,71 @@ internal static class Program
         Check(reached(), message);
     }
 
+    private static DockPanel PlaybackBar(UserControl panel)
+    {
+        return ((Grid)panel.Content).Children.OfType<Border>().Select(b => b.Child).OfType<DockPanel>().SingleOrDefault();
+    }
+
+    private static string PlaybackButton(UserControl panel, string key)
+    {
+        return AutomationProperties.GetName(PlaybackBar(panel).Children.OfType<Button>()
+            .Single(b => AutomationProperties.GetAcceleratorKey(b) == key));
+    }
+
+    private static void CheckPlayback(UserControl panel, HelixViewport3D viewport, HwndSource source)
+    {
+        var bar = PlaybackBar(panel);
+        var buttons = bar.Children.OfType<Button>().ToArray();
+        var labels = bar.Children.OfType<TextBlock>();
+        Check(buttons.Length == 3 && PlaybackButton(panel, "J") == "Previous animation" &&
+            PlaybackButton(panel, "K") == "Pause" && PlaybackButton(panel, "L") == "Next animation", "Playback buttons");
+        Check(labels.Any(t => t.Text == "SuzanneAction") && labels.Any(t => t.Text == "1/2"), "First clip");
+
+        var parts = viewport.Children.OfType<ModelVisual3D>().Single(root => root.Children.Count == 3).Children;
+        var suzanne = parts[1];
+        var torus = parts[2];
+        var torusRest = torus.Transform.Value;
+        WaitForPose(panel, () => suzanne.Transform.Value.OffsetY > 1.15, "First clip moves Suzanne");
+        var bounds = new Rect(bar.TranslatePoint(new Point(), panel), bar.RenderSize);
+        buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var paused = suzanne.Transform.Value;
+        CheckRendered(panel);
+        Check(PlaybackButton(panel, "K") == "Play" && suzanne.Transform.Value == paused, "Pause at current pose");
+        Press(viewport, source, Key.K);
+        Check(suzanne.Transform.Value == paused, "Resume without rewinding");
+        WaitForPose(panel, () => suzanne.Transform.Value != paused, "Playback resumes");
+        Press(viewport, source, Key.K);
+        Press(viewport, source, Key.L);
+        Check(labels.Any(t => t.Text == "TorusAction") && labels.Any(t => t.Text == "2/2"), "Second clip");
+        Check(Math.Abs(suzanne.Transform.Value.OffsetY - 1.1) < 1e-5 && torus.Transform.Value == torusRest,
+            "Restore old pose and start the new clip at frame zero");
+        CheckRendered(panel);
+        Check(PlaybackButton(panel, "K") == "Play" && torus.Transform.Value == torusRest, "Switch while paused");
+        Check(new Rect(bar.TranslatePoint(new Point(), panel), bar.RenderSize) == bounds, "Stable playback layout");
+
+        buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        WaitForPose(panel, () => Math.Abs(torus.Transform.Value.M13) > 0.05, "Second clip rotates torus");
+        buttons[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(torus.Transform.Value == torusRest && labels.Any(t => t.Text == "1/2") &&
+            PlaybackButton(panel, "K") == "Pause", "Wrap forward while playing");
+        Press(viewport, source, Key.J);
+        Check(labels.Any(t => t.Text == "2/2"), "Wrap backward");
+        buttons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(labels.Any(t => t.Text == "1/2"), "Previous button");
+
+        var buttonSize = buttons[0].RenderSize;
+        panel.Width = 260;
+        panel.UpdateLayout();
+        double rightEdge = bar.TranslatePoint(new Point(bar.ActualWidth, 0), panel).X;
+        Check(rightEdge <= panel.ActualWidth - viewport.ViewCubeWidth &&
+            buttons.All(button => button.RenderSize == buttonSize), "Playback controls fit beside the ViewCube");
+        panel.Width = 180;
+        panel.UpdateLayout();
+        double bottomEdge = bar.TranslatePoint(new Point(0, bar.ActualHeight), panel).Y;
+        Check(bottomEdge <= panel.ActualHeight - viewport.ViewCubeHeight &&
+            buttons.All(button => button.RenderSize == buttonSize), "Playback controls fit above the ViewCube");
+    }
+
     private static void CheckProjection(UserControl panel, HelixViewport3D viewport, HwndSource source)
     {
         var orthographic = (OrthographicCamera)viewport.Camera;
@@ -167,14 +245,14 @@ internal static class Program
             "Orthographic framing after perspective");
     }
 
-    private static void Press(HelixViewport3D viewport, PresentationSource source, Key key)
+    private static void Press(HelixViewport3D viewport, PresentationSource source, Key key, bool handled = true)
     {
         var input = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key)
         {
             RoutedEvent = Keyboard.PreviewKeyDownEvent
         };
         viewport.CameraController.RaiseEvent(input);
-        Check(input.Handled, "Handled " + key);
+        Check(input.Handled == handled, "Unexpected key handling for " + key);
     }
 
     private static void CheckRendered(UserControl panel)

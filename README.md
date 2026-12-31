@@ -61,8 +61,11 @@ to `true`.
 - **glTF PBR** — base color / metallic / roughness / emissive factors and
   embedded or external textures are read from the file and mapped onto WPF's
   material pipeline.
-- **Animation** — node and bone animation channels play automatically
-  (translation / rotation / scale keyframes with slerp).
+- **Animation** — the first playable clip loops automatically. Use the
+  playback buttons or click the viewport and press <kbd>K</kbd> to pause
+  or resume. For models with multiple clips, <kbd>J</kbd> and <kbd>L</kbd>
+  cycle backward and forward. Each new clip starts at its first frame and
+  stays paused if you paused playback.
 - **Theme aware** — background, status text and ViewCube follow the system
   dark/light theme; the host title bar is synced via `ContextObject.Theme`.
 - **Large models** — above 500k faces the mesh is uniformly downsampled to
@@ -129,10 +132,11 @@ dotnet run --project test/Regression -c Release
 ```
 
 The suite exercises all available model samples, 3MF linked parts and invalid
-references, camera controls, language fallback, and the format switches in
-isolated portable settings. Its FBX path matrix checks mesh faces, animation,
-and external textures across spaces, punctuation, Unicode, relative paths,
-long paths, symbolic links, and a local UNC share. Windows settings and
+references, animation timing and clip switching, camera controls, language
+fallback, and the format switches in isolated portable settings. Its FBX
+path matrix checks mesh faces, animation, and external textures across
+spaces, punctuation, Unicode, relative paths, long paths, symbolic links,
+and a local UNC share. Windows settings and
 permissions determine which optional path cases can run. Pass extra model
 paths after `--` to include them in the run.
 

@@ -41,6 +41,7 @@
     <Compile Include="MaterialFactory.cs" />
     <Compile Include="SceneBuilder.cs" />
     <Compile Include="AnimationPlayer.cs" />
+    <Compile Include="AnimationControls.cs" />
     <Compile Include="ViewerPanel.cs" />
     <Compile Include="Plugin.cs" />
   </ItemGroup>

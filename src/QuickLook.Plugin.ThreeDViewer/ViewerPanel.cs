@@ -32,6 +32,7 @@ namespace QuickLook.Plugin.ThreeDViewer
         private readonly Border _notice;
         private readonly TextBlock _noticeText;
         private AnimationPlayer _animator;
+        private AnimationControls _controls;
         private double _framingRadius;
         private bool _disposed;
 
@@ -53,7 +54,7 @@ namespace QuickLook.Plugin.ThreeDViewer
 
             _status = new TextBlock
             {
-                Margin = new Thickness(14, 0, 14, 10),
+                Margin = new Thickness(14, 0, _viewport.ViewCubeWidth, 10),
                 VerticalAlignment = VerticalAlignment.Bottom,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 FontSize = 12,
@@ -86,6 +87,7 @@ namespace QuickLook.Plugin.ThreeDViewer
             };
             _root.Children.Add(_notice);
 
+            PreviewKeyDown += OnPreviewKeyDown;
             Unloaded += OnUnloaded;
         }
 
@@ -169,14 +171,18 @@ namespace QuickLook.Plugin.ThreeDViewer
                 InfoForeground = foreground,
                 CoordinateSystemLabelForeground = foreground,
             };
-            vp.PreviewKeyDown += OnViewportKeyDown;
             return vp;
         }
 
-        private void OnViewportKeyDown(object sender, KeyEventArgs e)
+        private void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (_animator == null || Keyboard.Modifiers != ModifierKeys.None ||
-                (e.Key != Key.Up && e.Key != Key.Down)) return;
+            if (_animator == null || Keyboard.Modifiers != ModifierKeys.None) return;
+            if (_controls != null && _controls.HandleKey(e.Key, e.IsRepeat))
+            {
+                e.Handled = true;
+                return;
+            }
+            if (e.Key != Key.Up && e.Key != Key.Down) return;
 
             e.Handled = true;
             var camera = _viewport.Camera;
@@ -237,9 +243,19 @@ namespace QuickLook.Plugin.ThreeDViewer
                 built.Attach();
                 _viewport.Children.Add(built.Root);
                 FitCamera(built.Bounds);
-                _animator = new AnimationPlayer(built, model.Scene, this);
-
-                _status.Text = LocalizedText.Format("PreviewStatus", built.RenderedFaceCount, _animator.Label);
+                _animator = new AnimationPlayer(built, model.Scene);
+                int count = _animator.AnimationCount;
+                if (count > 0)
+                {
+                    _controls = new AnimationControls(_animator, _theme);
+                    PositionPlaybackControls();
+                    _viewport.SizeChanged += (sender, args) => PositionPlaybackControls();
+                    _root.Children.Add(_controls);
+                }
+                string animation = count == 0 ? LocalizedText.Get("NoAnimation")
+                    : count == 1 ? LocalizedText.Get("AnimationOne")
+                    : LocalizedText.Format("AnimationMany", count);
+                _status.Text = LocalizedText.Format("PreviewStatus", built.RenderedFaceCount, animation);
                 if (built.HasTextures) _status.Text += LocalizedText.Get("Textured");
                 if (built.Degraded)
                 {
@@ -253,6 +269,14 @@ namespace QuickLook.Plugin.ThreeDViewer
                 Diagnostics.LogException("ViewerPanel.Apply", ex);
                 _status.Text = LocalizedText.Format("PreviewFailed", ex.Message);
             }
+        }
+
+        private void PositionPlaybackControls()
+        {
+            // Stack the controls above the cube if the buttons and counter cannot fit beside it.
+            _controls.Margin = _viewport.ActualWidth - _viewport.ViewCubeWidth < 160
+                ? new Thickness(14, 0, 14, _viewport.ViewCubeHeight)
+                : new Thickness(14, 0, _viewport.ViewCubeWidth, 34);
         }
 
         private void FitCamera(Rect3D bounds)
